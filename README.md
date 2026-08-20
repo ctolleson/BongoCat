@@ -61,6 +61,51 @@ repo small and lets you re-target easily.
 > `Core/Inc/`, and make sure CubeMX-equivalent init exists (or that
 > `HAL_I2C_MspInit` configures PB6/PB7 as AF open-drain — the generated MSP does this).
 
+## Flashing without ST-Link (UART1 bootloader)
+
+No ST-Link? The STM32F103's built-in ROM bootloader can read and write flash over a
+plain 3.3 V USB-to-serial adapter. On this family the bootloader speaks **only USART1
+on PA9 (TX) / PA10 (RX)** — those pins are left free by this firmware (the app uses
+USART2 on PA2/PA3), so the two never collide.
+
+**Wiring** (3.3 V logic — do **not** use a 5 V adapter):
+
+| USB-serial adapter | STM32 pin |
+|--------------------|-----------|
+| RX                 | PA9  (USART1_TX) |
+| TX                 | PA10 (USART1_RX) |
+| GND                | GND       |
+| 3V3 (optional)     | 3V3, if not otherwise powered |
+
+**Enter the bootloader:** set **BOOT0 = HIGH**, **BOOT1 = LOW**, then press reset.
+
+- On a **bare STM32F103RE**, pull BOOT0 to VDD (a jumper or button); BOOT1 is normally
+  tied low already.
+- On a **Nucleo** board BOOT0 is broken out on the header but is usually held low by an
+  on-board resistor/solder bridge, so you may need the BOOT0 jumper/pin (or a small
+  board mod) to pull it high at reset. (This BOOT0 dance is exactly what the on-board
+  ST-Link saves you from — which is why SWD is the default path above.)
+
+**Write / verify** with open-source [`stm32flash`](https://sourceforge.net/projects/stm32flash/):
+
+```bash
+# build produces a .bin, e.g. Debug/bongo-cat-stm32.bin
+stm32flash -w bongo-cat-stm32.bin -v -g 0x08000000 /dev/tty.usbserial-XXXX
+```
+
+**Read the current firmware back out** (default read protection is off, so this works):
+
+```bash
+stm32flash -r readback.bin /dev/tty.usbserial-XXXX
+```
+
+`stm32flash` handles the bootloader's 8-**E**-1 framing and `0x7F` init byte
+automatically. STM32CubeProgrammer in **UART** mode works too. After flashing, set
+**BOOT0 = LOW** and reset to run the app.
+
+> Keep USART1/PA9/PA10 reserved for the bootloader — don't add a USART1 peripheral to
+> the application later, or it will fight the ROM bootloader for those pins.
+
 ## Behavior
 
 - On boot: SSD1306 init, then the idle frame (both paws raised), centered vertically.
