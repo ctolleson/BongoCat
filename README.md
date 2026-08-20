@@ -4,7 +4,15 @@ A port of [SukunDev/bongo-cat](https://github.com/SukunDev/bongo-cat) (originall
 ESP32-C3 + Arduino) to a **NUCLEO board with an STM32F103RE**, driving a
 **128×64 SSD1306 I²C OLED** with the bare STM32 HAL (no Arduino / Adafruit).
 
-The four original animation frames (128×40, 1-bpp) are reused verbatim. Instead of
+The four original animation frames (128×40, 1-bpp) are reused verbatim.
+
+| idle | left tap | right tap | both |
+|------|----------|-----------|------|
+| ![paws on air](docs/frame_paws_on_air.png) | ![left paw](docs/frame_left_paw_on_table.png) | ![right paw](docs/frame_right_paw_on_table.png) | ![both paws](docs/frame_paws_on_table.png) |
+
+_Previews rendered as they appear on the 128×64 OLED. Regenerate with
+`./tools/render_frames.sh`; an ASCII version is in [`docs/frames.txt`](docs/frames.txt)._
+ Instead of
 a PC keyboard bridge, the paws are driven two ways, which combine:
 
 - the Nucleo's on-board **USER button (B1)** — each press taps a paw, alternating
