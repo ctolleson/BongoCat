@@ -8,6 +8,10 @@
  * Display: SSD1306 128x64, I2C @ 0x3C, on I2C1 (PB6=SCL, PB7=SDA).
  * Input  : on-board USER button B1 (PC13). Each press taps a paw,
  *          alternating left / right; rapid presses put both paws down.
+ *          Plus USART2 (PA2/PA3, ST-Link virtual COM @ 115200): send
+ *          'L'/'l' and 'R'/'r' to hold/release the left/right paw, matching
+ *          the original firmware's serial protocol. Button and UART combine
+ *          (a paw is down if the button OR the UART says so).
  * Extra  : on-board LED LD2 (PA5) lights while any paw is down.
  *
  * Frames ported from github.com/SukunDev/bongo-cat (four 128x40 bitmaps).
@@ -25,23 +29,46 @@
 
 /* Private variables ---------------------------------------------------------*/
 I2C_HandleTypeDef hi2c1;
+UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 /* Center the 128x40 cat vertically on the 64px-tall panel. */
 #define BONGO_FRAME_Y   ((SSD1306_HEIGHT - BONGO_FRAME_H) / 2)
 #define TAP_HOLD_MS     110U    /* how long a paw stays down per press */
 #define DEBOUNCE_MS     20U     /* button debounce window              */
+
+/* Paw states requested over UART ('L'/'R' hold, 'l'/'r' release).
+ * Written from the USART2 RX interrupt, read in the main loop. */
+static volatile uint8_t uart_left  = 0;
+static volatile uint8_t uart_right = 0;
+static uint8_t uart_rx_byte = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_I2C1_Init(void);
+static void MX_USART2_UART_Init(void);
 /* USER CODE BEGIN PFP */
 static void bongo_DrawFrame(uint8_t left, uint8_t right);
 /* USER CODE END PFP */
 
 /* USER CODE BEGIN 0 */
+/* USART2 RX-complete callback: one byte at a time, re-arm after each. */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance == USART2) {
+        switch (uart_rx_byte) {
+        case 'L': uart_left  = 1; break;
+        case 'l': uart_left  = 0; break;
+        case 'R': uart_right = 1; break;
+        case 'r': uart_right = 0; break;
+        default:                  break;
+        }
+        HAL_UART_Receive_IT(&huart2, &uart_rx_byte, 1);
+    }
+}
+
 static void bongo_DrawFrame(uint8_t left, uint8_t right)
 {
     const uint8_t *frame;
@@ -79,8 +106,14 @@ int main(void)
     /* Initialize all configured peripherals */
     MX_GPIO_Init();
     MX_I2C1_Init();
+    MX_USART2_UART_Init();
 
     /* USER CODE BEGIN 2 */
+    /* Arm interrupt-driven single-byte UART reception. */
+    HAL_UART_Receive_IT(&huart2, &uart_rx_byte, 1);
+    const char banner[] = "Bongo Cat ready. Send L/l R/r to tap the paws.\r\n";
+    HAL_UART_Transmit(&huart2, (uint8_t *)banner, sizeof(banner) - 1, 100);
+
     if (ssd1306_Init(&hi2c1) != HAL_OK) {
         /* Display not responding on I2C - blink LD2 fast forever. */
         while (1) {
@@ -131,9 +164,9 @@ int main(void)
             }
         }
 
-        /* --- resolve current paw states from their release ticks --- */
-        uint8_t left  = (int32_t)(left_until  - now) > 0;
-        uint8_t right = (int32_t)(right_until - now) > 0;
+        /* --- resolve current paw states: button tap OR UART hold --- */
+        uint8_t left  = ((int32_t)(left_until  - now) > 0) || uart_left;
+        uint8_t right = ((int32_t)(right_until - now) > 0) || uart_right;
 
         /* --- only redraw when something actually changed --- */
         if (left != last_left || right != last_right) {
@@ -194,6 +227,26 @@ static void MX_I2C1_Init(void)
     hi2c1.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
     hi2c1.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
     if (HAL_I2C_Init(&hi2c1) != HAL_OK) {
+        Error_Handler();
+    }
+}
+
+/**
+ * @brief USART2 Initialization Function (PA2 = TX, PA3 = RX, 115200 8N1).
+ *        Wired to the Nucleo ST-Link virtual COM port.
+ *        huart2 has static storage, so unset Init fields (e.g. OverSampling)
+ *        default to 0, which is the correct value on STM32F1.
+ */
+static void MX_USART2_UART_Init(void)
+{
+    huart2.Instance = USART2;
+    huart2.Init.BaudRate = 115200;
+    huart2.Init.WordLength = UART_WORDLENGTH_8B;
+    huart2.Init.StopBits = UART_STOPBITS_1;
+    huart2.Init.Parity = UART_PARITY_NONE;
+    huart2.Init.Mode = UART_MODE_TX_RX;
+    huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+    if (HAL_UART_Init(&huart2) != HAL_OK) {
         Error_Handler();
     }
 }

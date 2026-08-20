@@ -5,9 +5,15 @@ ESP32-C3 + Arduino) to a **NUCLEO board with an STM32F103RE**, driving a
 **128×64 SSD1306 I²C OLED** with the bare STM32 HAL (no Arduino / Adafruit).
 
 The four original animation frames (128×40, 1-bpp) are reused verbatim. Instead of
-a PC keyboard bridge, the paws are driven by the Nucleo's on-board **USER button (B1)**:
-each press taps a paw, alternating left / right, and rapid presses put **both** paws
-down. The green **LD2** LED lights while a paw is on the table.
+a PC keyboard bridge, the paws are driven two ways, which combine:
+
+- the Nucleo's on-board **USER button (B1)** — each press taps a paw, alternating
+  left / right, and rapid presses put **both** paws down (momentary); and
+- **UART** `L`/`l`/`R`/`r` over the ST-Link virtual COM port — hold/release each
+  paw, matching the original firmware's serial protocol.
+
+A paw is shown down if the button **or** the UART says so. The green **LD2** LED
+lights while a paw is on the table.
 
 ## Hardware
 
@@ -19,6 +25,8 @@ down. The green **LD2** LED lights while a paw is on the table.
 | OLED GND    | GND       | common ground                                     |
 | USER button | PC13 (B1) | on-board blue button, active-low, internal pull-up |
 | Status LED  | PA5 (LD2) | on-board green LED                                 |
+| USART2 TX   | PA2       | to ST-Link virtual COM (no external wiring needed) |
+| USART2 RX   | PA3       | from ST-Link virtual COM                           |
 
 - SSD1306 I²C address: **0x3C**, bus speed **400 kHz**.
 - PB6/PB7 are the default (non-remapped) I²C1 pins, broken out on the Nucleo-64
@@ -59,6 +67,9 @@ repo small and lets you re-target easily.
 - Each debounced button press taps the next paw (left, then right, then left…),
   holding it down for ~110 ms.
 - Press quickly and both paws land together (`paws_on_table`).
+- Over UART (**115200 8N1** on the ST-Link virtual COM port), send `L` to hold the
+  left paw down and `l` to raise it; `R` / `r` for the right paw. A short banner is
+  printed at boot. Button taps and UART holds combine.
 - The panel only redraws on an actual state change (flicker-free, matching the
   original firmware's approach).
 - If the display does not ACK on I²C at startup, LD2 blinks fast so the failure is
@@ -81,7 +92,7 @@ bongo-cat-stm32/
 │   │   ├── ssd1306.h        # OLED driver API
 │   │   └── bongo_frames.h   # 4× 128×40 1-bpp frames (ported)
 │   └── Src/
-│       ├── main.c           # clock/GPIO/I2C init + paw state machine
+│       ├── main.c           # clock/GPIO/I2C/UART init + paw state machine
 │       └── ssd1306.c        # HAL I2C SSD1306 driver + frame buffer
 └── README.md
 ```
