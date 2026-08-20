@@ -1,0 +1,19 @@
+# STM32CubeIDE / build artifacts
+/Debug/
+/Release/
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+
+# CubeIDE workspace metadata
+.metadata/
+.settings/
+*.launch
+
+# CubeMX generated framework (regenerated from the .ioc on demand).
+# Comment these out if you prefer to commit the full generated tree.
+/Drivers/
