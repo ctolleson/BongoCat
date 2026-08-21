@@ -1,8 +1,9 @@
-# Bongo Cat — STM32F103RE / SSD1306 OLED
+# Bongo Cat — STM32F103RB (NUCLEO-F103RB) / SSD1306 OLED
 
 A port of [SukunDev/bongo-cat](https://github.com/SukunDev/bongo-cat) (originally
-ESP32-C3 + Arduino) to a **NUCLEO board with an STM32F103RE**, driving a
-**128×64 SSD1306 I²C OLED** with the bare STM32 HAL (no Arduino / Adafruit).
+ESP32-C3 + Arduino) to a **NUCLEO-F103RB board (STM32F103RB, 128 KB flash /
+20 KB RAM)**, driving a **128×64 SSD1306 I²C OLED** with the bare STM32 HAL
+(no Arduino / Adafruit).
 
 The four original animation frames (128×40, 1-bpp) are reused verbatim.
 
@@ -12,8 +13,8 @@ The four original animation frames (128×40, 1-bpp) are reused verbatim.
 
 _Previews rendered as they appear on the 128×64 OLED. Regenerate with
 `./tools/render_frames.sh`; an ASCII version is in [`docs/frames.txt`](docs/frames.txt)._
- Instead of
-a PC keyboard bridge, the paws are driven two ways, which combine:
+
+Instead of a PC keyboard bridge, the paws are driven two ways, which combine:
 
 - the Nucleo's on-board **USER button (B1)** — each press taps a paw, alternating
   left / right, and rapid presses put **both** paws down (momentary); and
@@ -46,28 +47,28 @@ lights while a paw is on the table.
 
 ## Build & flash (STM32CubeIDE)
 
-The repo carries the **application code** plus the CubeMX project file
-(`bongo-cat-stm32.ioc`). The HAL drivers, startup file, linker script, and the
-generated framework glue are pulled in by CubeIDE from the `.ioc` — that keeps the
-repo small and lets you re-target easily.
+This is a **complete, self-contained CubeIDE project** — the STM32Cube HAL + CMSIS
+(`Drivers/`), startup file, and linker script are committed, so it builds without
+re-running CubeMX code generation.
 
 1. Open **STM32CubeIDE** → *File ▸ Open Projects from File System…* and select this
-   folder (or double-click `bongo-cat-stm32.ioc`).
-2. When prompted, let CubeMX **generate code**. This downloads the STM32Cube FW_F1
-   pack (if needed) and creates `Drivers/`, `startup_stm32f103xe.s`, the
-   `STM32F103RETX_FLASH.ld` linker script, and the generated `stm32f1xx_*` files.
-   - The hand-written logic lives inside `/* USER CODE BEGIN … */` blocks in
-     [`Core/Src/main.c`](Core/Src/main.c), so regeneration preserves it.
-   - [`Core/Src/ssd1306.c`](Core/Src/ssd1306.c) and the frame data in
-     [`Core/Inc/bongo_frames.h`](Core/Inc/bongo_frames.h) are standalone files
-     CubeMX never touches.
-3. **Build** (hammer icon).
-4. Connect the Nucleo over USB and **Run** (flashes via the on-board ST-Link).
+   folder.
+2. **Build** (hammer icon).
+3. Connect the Nucleo over USB and **Run** (flashes via the on-board ST-Link).
 
-> If you prefer not to use CubeMX at all, create a new STM32F103RETx project in your
-> toolchain, add `Core/Src/main.c`, `Core/Src/ssd1306.c`, and the headers in
-> `Core/Inc/`, and make sure CubeMX-equivalent init exists (or that
-> `HAL_I2C_MspInit` configures PB6/PB7 as AF open-drain — the generated MSP does this).
+The hand-written logic lives inside `/* USER CODE BEGIN … */` blocks in
+[`Core/Src/main.c`](Core/Src/main.c); the SSD1306 driver
+([`Core/Src/ssd1306.c`](Core/Src/ssd1306.c)) and frame data
+([`Core/Inc/bongo_frames.h`](Core/Inc/bongo_frames.h)) are standalone modules.
+
+### Memory / device note
+
+The board is a **NUCLEO-F103RB (STM32F103RB: 128 KB flash, 20 KB RAM)**. The linker
+script is sized accordingly (`RAM 20K`, `FLASH 128K`) — this matters: sizing RAM for
+the larger RE part puts the initial stack pointer past physical RAM and hard-faults
+on the first push. The `bongo-cat-stm32.ioc` targets **STM32F103RBTx**, so if you
+re-run CubeMX code generation it regenerates the correct `STM32F103RBTX_FLASH.ld`,
+`startup_stm32f103rbtx.s`, and the `STM32F103xB` compile symbol.
 
 ## Flashing without ST-Link (UART1 bootloader)
 
@@ -87,7 +88,7 @@ USART2 on PA2/PA3), so the two never collide.
 
 **Enter the bootloader:** set **BOOT0 = HIGH**, **BOOT1 = LOW**, then press reset.
 
-- On a **bare STM32F103RE**, pull BOOT0 to VDD (a jumper or button); BOOT1 is normally
+- On a **bare STM32F103**, pull BOOT0 to VDD (a jumper or button); BOOT1 is normally
   tied low already.
 - On a **Nucleo** board BOOT0 is broken out on the header but is usually held low by an
   on-board resistor/solder bridge, so you may need the BOOT0 jumper/pin (or a small
@@ -131,14 +132,14 @@ automatically. STM32CubeProgrammer in **UART** mode works too. After flashing, s
 ## Clock
 
 `SystemClock_Config` runs the core at **64 MHz from the internal HSI** (HSI/2 → PLL×16),
-so no external crystal is required — it works on a bare STM32F103RE as well as the
+so no external crystal is required — it works on a bare STM32F103 as well as the
 Nucleo board. I²C1 is on the 32 MHz APB1 bus.
 
 ## Layout
 
 ```
 bongo-cat-stm32/
-├── bongo-cat-stm32.ioc      # CubeMX config (STM32F103RETx, LQFP64)
+├── bongo-cat-stm32.ioc      # CubeMX config (STM32F103RBTx, LQFP64)
 ├── Core/
 │   ├── Inc/
 │   │   ├── main.h           # pin defines (B1, LD2)

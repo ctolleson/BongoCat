@@ -1,4 +1,4 @@
-# STM32CubeIDE / build artifacts
+# Build output
 /Debug/
 /Release/
 *.o
@@ -8,12 +8,14 @@
 *.hex
 *.map
 *.list
+*.cyclo
+*.su
 
-# CubeIDE workspace metadata
+# CubeIDE / workspace metadata (user-specific)
 .metadata/
 .settings/
 *.launch
+.DS_Store
 
-# CubeMX generated framework (regenerated from the .ioc on demand).
-# Comment these out if you prefer to commit the full generated tree.
-/Drivers/
+# NOTE: Drivers/ (STM32Cube HAL + CMSIS) IS committed so this repo is
+# self-contained and builds without re-running CubeMX code generation.
