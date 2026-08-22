@@ -148,8 +148,29 @@ bongo-cat-stm32/
 │   └── Src/
 │       ├── main.c           # clock/GPIO/I2C/UART init + paw state machine
 │       └── ssd1306.c        # HAL I2C SSD1306 driver + frame buffer
+├── tools/
+│   └── bongo_nova.py       # host-side demo: drive the OLED from a Binho Nova
 └── README.md
 ```
+
+## Drive it from a Binho Nova (host demo)
+
+[`tools/bongo_nova.py`](tools/bongo_nova.py) renders and animates the same frames
+on the SSD1306 using a **Binho Nova** as the I²C host instead of the STM32 —
+handy for bringing up the panel with no MCU in the loop.
+
+```bash
+python3 -m venv .venv && ./.venv/bin/pip install binho-host-adapter
+./.venv/bin/python tools/bongo_nova.py frame paws_on_air   # one frame
+./.venv/bin/python tools/bongo_nova.py animate 60          # drum for 60 s
+```
+
+Wire the OLED to the Nova (single master — disconnect it from the Nucleo first),
+and make sure Binho Mission Control has released the port. The Nova's `writeI2C`
+caps at 16 bytes/call, so a full 1024-byte frame is 64 USB round-trips
+(~0.58 s/frame, ~1.7 fps) — a proof-of-concept, not a fast renderer. A generic
+version of this tool lives at
+[ctolleson/BinhoControllerClaude](https://github.com/ctolleson/BinhoControllerClaude).
 
 ## Credits
 
