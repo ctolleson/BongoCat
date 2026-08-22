@@ -1,0 +1,25 @@
+{
+  // F5 = build (preLaunchTask) + flash + debug over the on-board ST-Link.
+  // Requires the "Cortex-Debug" extension (marus25.cortex-debug).
+  // NOTE: server/gdb/programmer paths are specific to this machine's
+  // STM32CubeIDE install + version — update the plugin folder names after a
+  // CubeIDE upgrade.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug (ST-Link)",
+      "type": "cortex-debug",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/Debug/bongo-cat-stm32.elf",
+      "servertype": "stlink",
+      "device": "STM32F103RB",
+      "interface": "swd",
+      "runToEntryPoint": "main",
+      "preLaunchTask": "Build (make Debug)",
+      "serverpath": "/Applications/STM32CubeIDE.app/Contents/Eclipse/plugins/com.st.stm32cube.ide.mcu.externaltools.stlink-gdb-server.macosaarch64_1.0.100.202604010938/tools/bin/ST-LINK_gdbserver",
+      "stm32cubeprogrammer": "/Applications/STM32CubeIDE.app/Contents/Eclipse/plugins/com.st.stm32cube.ide.mcu.externaltools.cubeprogrammer.macosaarch64_1.0.100.202603051304/tools/bin",
+      "gdbPath": "/Applications/STM32CubeIDE.app/Contents/Eclipse/plugins/com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32.14.3.rel1.macosaarch64_1.0.0.202602081740/tools/bin/arm-none-eabi-gdb"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  // Build/flash tasks for the CubeIDE-generated makefile in Debug/.
+  // NOTE: the tool paths below are specific to this machine's STM32CubeIDE
+  // install and version. If you update CubeIDE, refresh the plugin folder
+  // names (the "...externaltools.*_<version>" segments).
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build (make Debug)",
+      "type": "shell",
+      "command": "make -C Debug -j4 all",
+      "options": {
+        "env": {
+          "PATH": "/Applications/STM32CubeIDE.app/Contents/Eclipse/plugins/com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32.14.3.rel1.macosaarch64_1.0.0.202602081740/tools/bin:${env:PATH}"
+        }
+      },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"],
+      "detail": "Compile + link -> Debug/bongo-cat-stm32.elf"
+    },
+    {
+      "label": "Clean",
+      "type": "shell",
+      "command": "make -C Debug clean",
+      "options": {
+        "env": {
+          "PATH": "/Applications/STM32CubeIDE.app/Contents/Eclipse/plugins/com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32.14.3.rel1.macosaarch64_1.0.0.202602081740/tools/bin:${env:PATH}"
+        }
+      },
+      "problemMatcher": [],
+      "detail": "Remove build artifacts in Debug/"
+    },
+    {
+      "label": "Flash (ST-Link)",
+      "type": "shell",
+      "command": "/Applications/STM32CubeIDE.app/Contents/Eclipse/plugins/com.st.stm32cube.ide.mcu.externaltools.cubeprogrammer.macosaarch64_1.0.100.202603051304/tools/bin/STM32_Programmer_CLI -c port=SWD mode=UR -w Debug/bongo-cat-stm32.elf -v -rst",
+      "dependsOn": "Build (make Debug)",
+      "problemMatcher": [],
+      "detail": "Build then flash the .elf over the on-board ST-Link and reset"
+    }
+  ]
+}
