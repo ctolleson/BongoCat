@@ -11,9 +11,10 @@ Requires the binho-host-adapter package:
 Wiring: OLED SCL/SDA/VCC/GND -> Binho Nova (single master; disconnect from the
 Nucleo first). Binho Mission Control must have the port released.
 
-Note: the Nova's writeI2C caps at 16 bytes/call, so each 1024-byte frame is 64
-USB round-trips (~0.58 s/frame, ~1.7 fps). This is a proof-of-concept, not a
-fast renderer -- the STM32 does the same frame in ~23 ms at 400 kHz.
+Note: the Nova's writeI2C caps at 16 bytes/call. A full 1024-byte frame is 64
+USB round-trips (~0.58 s), so `animate` draws the static cat once and then
+repaints only the ~180-byte arm region that changes between frames (~13
+writes/frame) -> ~8-9 fps. The STM32 does a full frame in ~23 ms at 400 kHz.
 
 Usage:
     bongo_nova.py frame [name]        # draw one frame (default paws_on_air)
@@ -62,6 +63,22 @@ def draw(b, fb):
     for i in range(0, len(fb), 16):
         b.writeI2C(0, ADDR, 0x40, list(fb[i:i + 16]))
 
+def _diff_box(fbs):
+    """Bounding box (p0,p1,c0,c1) of bytes that differ between any frames."""
+    diff = [i for i in range(1024) if len({fb[i] for fb in fbs}) > 1]
+    if not diff:
+        return (0, 7, 0, 127)
+    pages = [i // 128 for i in diff]; cols = [i % 128 for i in diff]
+    return (min(pages), max(pages), min(cols), max(cols))
+
+def draw_box(b, fb, box):
+    """Repaint only the given page/column rectangle (much fewer writes)."""
+    p0, p1, c0, c1 = box
+    cmd(b, [0x21, c0, c1, 0x22, p0, p1])
+    region = [fb[p * 128 + c] for p in range(p0, p1 + 1) for c in range(c0, c1 + 1)]
+    for i in range(0, len(region), 16):
+        b.writeI2C(0, ADDR, 0x40, region[i:i + 16])
+
 def connect():
     devs = binhoUtilities.binhoUtilities().listAvailableDevices()
     if not devs:
@@ -81,14 +98,16 @@ def main():
         t0 = time.time(); draw(b, FB[name]); print(f"drew {name} in {time.time()-t0:.2f}s")
     else:
         dur = float(sys.argv[2]) if len(sys.argv) > 2 else 15.0
+        box = _diff_box(list(FB.values()))      # only the arms move
         pattern = ["left_paw_on_table", "paws_on_air", "right_paw_on_table", "paws_on_air"]
+        draw(b, FB["paws_on_air"])              # full static frame once
         t_end = time.time() + dur
         n = 0
         while time.time() < t_end:
             name = "paws_on_table" if (n % 8 == 7) else pattern[n % len(pattern)]
-            draw(b, FB[name]); n += 1
-        draw(b, FB["paws_on_air"])              # settle on idle
-        print(f"animated {n} frames over ~{dur:.0f}s")
+            draw_box(b, FB[name], box); n += 1   # repaint just the arm region
+        draw_box(b, FB["paws_on_air"], box)     # settle on idle
+        print(f"animated {n} frames over ~{dur:.0f}s (box={box})")
     b.close()
 
 if __name__ == "__main__":

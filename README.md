@@ -167,8 +167,9 @@ python3 -m venv .venv && ./.venv/bin/pip install binho-host-adapter
 
 Wire the OLED to the Nova (single master — disconnect it from the Nucleo first),
 and make sure Binho Mission Control has released the port. The Nova's `writeI2C`
-caps at 16 bytes/call, so a full 1024-byte frame is 64 USB round-trips
-(~0.58 s/frame, ~1.7 fps) — a proof-of-concept, not a fast renderer. A generic
+caps at 16 bytes/call, so a full frame is 64 USB round-trips (~0.58 s); `animate`
+draws the static cat once and then repaints only the ~180-byte region where the
+arms move (~13 writes/frame) for **~8–9 fps**. A generic
 version of this tool lives at
 [ctolleson/BinhoControllerClaude](https://github.com/ctolleson/BinhoControllerClaude).
 
