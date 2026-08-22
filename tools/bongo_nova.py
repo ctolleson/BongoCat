@@ -99,13 +99,16 @@ def main():
     else:
         dur = float(sys.argv[2]) if len(sys.argv) > 2 else 15.0
         box = _diff_box(list(FB.values()))      # only the arms move
-        pattern = ["left_paw_on_table", "paws_on_air", "right_paw_on_table", "paws_on_air"]
+        L, R, BOTH, AIR = ("left_paw_on_table", "right_paw_on_table",
+                           "paws_on_table", "paws_on_air")
+        # drum groove: single taps, quick L/R rolls, and lots of double-paw slams
+        pattern = [L, AIR, R, AIR, BOTH, AIR, L, R, BOTH, BOTH, AIR,
+                   R, L, R, L, BOTH, BOTH, AIR]
         draw(b, FB["paws_on_air"])              # full static frame once
         t_end = time.time() + dur
         n = 0
         while time.time() < t_end:
-            name = "paws_on_table" if (n % 8 == 7) else pattern[n % len(pattern)]
-            draw_box(b, FB[name], box); n += 1   # repaint just the arm region
+            draw_box(b, FB[pattern[n % len(pattern)]], box); n += 1  # arm region only
         draw_box(b, FB["paws_on_air"], box)     # settle on idle
         print(f"animated {n} frames over ~{dur:.0f}s (box={box})")
     b.close()
